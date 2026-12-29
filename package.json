@@ -60,7 +60,6 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "fflate": "0.8.3",
-    "hunspell-asm": "4.0.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
     "mupdf": "1.28.6",

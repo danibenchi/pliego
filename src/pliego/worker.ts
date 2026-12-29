@@ -35,7 +35,7 @@ const unb64 = (s: string) => { const b = atob(s); const u = new Uint8Array(b.len
 async function speller(id: string): Promise<Speller | null> {
   if (spellers.has(id)) return spellers.get(id)!;
   try {
-    factory ??= import("hunspell-asm").then(m => m.loadModule());
+    factory ??= import("./hunspell").then(m => m.loadModule());
     const [f, d, { gunzipSync }] = await Promise.all([factory, DICT[id](), import("fflate")]);
     const aff = f.mountBuffer(gunzipSync(unb64(d.AFF)), id + ".aff"), dic = f.mountBuffer(gunzipSync(unb64(d.DIC)), id + ".dic");
     const h = f.create(aff, dic);

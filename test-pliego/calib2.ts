@@ -1,13 +1,15 @@
 // Calibración con los PDF reales de Daniel: simula soltar interior + cubierta en Pliego, aceptar el
 // aviso previo, revisar las dos piezas y cruzarlas. Escribe un JSON por libro y un resumen.
 import fs from "fs";
-import { loadModule } from "hunspell-asm";
+import { loadModule } from "../src/pliego/hunspell";
 import { analyze, inspect } from "../src/pliego/engine/analyze";
 import { crossCheck } from "../src/pliego/engine/cross";
 import { compareProfile } from "../src/pliego/ui/Precheck";
 const D = "/mnt/user-data/uploads/Downloads/PDFs Dani prueba/";
 const OUT = "/home/claude/calib2/";
 const fb = new Uint8Array(fs.readFileSync("src/pliego/assets/FOGRA39L_coated.bin"));
+// el binario de Hunspell es el del navegador: fuera de él se simula un worker
+Object.assign(globalThis, { importScripts() {}, self: { location: { href: "" } } });
 const hf = await loadModule();
 const mk = (pkg: string) => { const h = hf.create(hf.mountBuffer(fs.readFileSync(`/home/claude/preflight/node_modules/${pkg}/index.aff`), pkg + ".aff"), hf.mountBuffer(fs.readFileSync(`/home/claude/preflight/node_modules/${pkg}/index.dic`), pkg + ".dic")); return { correct: (w: string) => h.spell(w) }; };
 let es: any, en: any; try { es = mk("dictionary-es"); en = mk("dictionary-en"); } catch (e) { console.log("sin diccionarios", e); }

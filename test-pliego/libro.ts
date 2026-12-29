@@ -1,8 +1,10 @@
 import fs from "fs";
-import { loadModule } from "hunspell-asm";
+import { loadModule } from "../src/pliego/hunspell";
 import { analyze, compareWith } from "../src/pliego/engine/analyze";
 import { crossCheck } from "../src/pliego/engine/cross";
 const fb = new Uint8Array(fs.readFileSync("src/pliego/assets/FOGRA39L_coated.bin"));
+// el binario de Hunspell es el del navegador: fuera de él se simula un worker
+Object.assign(globalThis, { importScripts() {}, self: { location: { href: "" } } });
 const hf = await loadModule(); const hh = hf.create(hf.mountBuffer(fs.readFileSync("node_modules/dictionary-es/index.aff"), "es.aff"), hf.mountBuffer(fs.readFileSync("node_modules/dictionary-es/index.dic"), "es.dic")); const sp = { correct: (w: string) => hh.spell(w) };
 const prof: any = { systemId: "offset-obra", contentId: "narrativa", piece: "interior", colorMode: "mono", country: "es", chaptersOdd: true, spell: true };
 const r = analyze(new Uint8Array(fs.readFileSync("corpus/libro-v2.pdf")), "v2", prof, () => {}, { icc: null, iccName: null, fallback: fb, spellers: { es: sp } as any });
