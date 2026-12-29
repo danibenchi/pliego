@@ -1,5 +1,6 @@
 // Controles del libro como objeto editorial: folios, capítulos, cabeceras, índice,
 // viudas y huérfanas, cortes de palabra, créditos y ortografía. Todo con reglas, en el navegador.
+import { tocEntry } from "./scan";
 import { PageText, Line, R, norm, sameTitle, romanValue } from "./text";
 import type { Sev } from "./profiles";
 import { detect, Family, FAMILY_NAME } from "./lang";
@@ -132,16 +133,15 @@ export function bookChecks(pages: PageText[], o: BookOptions, add: Add): BookRes
 
   // ---------- índice ----------
   const toc: BookResult["toc"] = [];
-  const entryRe = /^(.{2,}?)[\s.·…_\-–]{1,}(\d{1,4})$/;
   for (const p of pages) {
-    const ent = p.lines.map(l => ({ l, m: l.text.match(entryRe) })).filter(x => x.m && !bandLines.has(x.l));
+    const ent = p.lines.map(l => ({ l, m: tocEntry(l.text) })).filter(x => x.m && !bandLines.has(x.l));
     const heading = p.lines.some(l => /^(índice|indice|sumario|contenido|contenidos|tabla de contenidos?)$/i.test(l.text.trim()));
     if (ent.length < (heading ? 3 : 6)) continue;
     // las entradas deben tener números crecientes
-    const nums = ent.map(e => parseInt(e.m![2]));
+    const nums = ent.map(e => e.m!.folio);
     const inc = nums.filter((v, k) => k === 0 || v >= nums[k - 1]).length / nums.length;
     if (inc < 0.8) continue;
-    for (const e of ent) toc.push({ title: e.m![1].replace(/[\s.·…_\-–]+$/, "").trim(), folio: parseInt(e.m![2]), page: null, ok: false, ...{ _src: p.index } } as any);
+    for (const e of ent) toc.push({ title: e.m!.title, folio: e.m!.folio, page: null, ok: false, ...{ _src: p.index } } as any);
   }
   if (toc.length >= 3) {
     if (folioOffset === null) add("toc", "info", "", undefined, undefined, undefined, "Encontré un índice, pero no pude leer los folios del libro para comprobarlo");

@@ -1,6 +1,7 @@
 // ¿Se aplicaron las correcciones? Lee los comentarios de la prueba marcada (tachar, reemplazar,
 // insertar, resaltar con nota, notas adhesivas, dibujos) y verifica cada uno en la versión nueva,
 // usando la alineación palabra por palabra entre las dos versiones.
+import { quotedReplacement } from "./scan";
 import type { R } from "./text";
 
 export type CorrKind = "replace" | "delete" | "insert" | "note";
@@ -13,9 +14,8 @@ export interface RawAnnot { page: number; type: string; contents: string; author
 export interface Tok { w: string; page: number; r: R; cr?: R[] }
 
 const SKIP = /^(Popup|Link|Widget|PrinterMark|TrapNet|Watermark|3D|Sound|Movie|Screen|FileAttachment|RichMedia|Projection)$/;
-const DELETE_WORDS = /^\s*(suprimir|suprímase|eliminar|elimin[aá]|quitar|quit[aá]|borrar|borr[aá]|sobra|fuera|tachar|delete|del)\s*[.!]?\s*$/i;
+const DELETE_WORDS = /^\s*(suprimir|suprímase|eliminar|elimin[aá]|quitar|quit[aá]|borrar|borr[aá]|sobra|fuera|tachar|delete|del)(?:\s*[.!])?\s*$/i;
 const INSTRUCTION = /^\s*(cursiva|it[aá]lica|negrita|redonda|versalitas?|may[uú]scula|min[uú]scula|subray|sangr|punto y aparte|aparte|¶|unir|juntar|separar|espacio|ver\b|ojo|revisar|consultar|verificar|chequear|comprobar|confirmar|duda|nota|¿|\?|cambiar orden|invertir|alinear|centrar|justificar|interlinea|cuerpo|tama[nñ]o|fuente|tipograf)/i;
-const QUOTED = /[«"“']\s*(.+?)\s*[»"”']\s*(?:por|→|->|=>|>)\s*[«"“']\s*(.*?)\s*[»"”']/;
 
 const norm = (s: string) => s.normalize("NFC").replace(/([a-záéíóúüñ])-\s+([a-záéíóúüñ])/g, "$1$2").replace(/[\s­]+/g, "");
 const cut = (s: string, n = 48) => s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -135,8 +135,8 @@ export function checkCorrections(annots: RawAnnot[], A: Tok[], B: Tok[], pairs: 
     } else if (/^(Highlight|Underline|Squiggly)$/.test(a.type)) {
       const sp = markedSpan(a);
       const marked = sp ? P.slice(sp[0], sp[1]) : "";
-      const q = content.match(QUOTED);
-      if (sp && q) jobs.push({ kind: q[2] ? "replace" : "delete", s: sp[0], e: sp[1], repl: q[2], a, comment: content });
+      const q = quotedReplacement(content);
+      if (sp && q !== null) jobs.push({ kind: q ? "replace" : "delete", s: sp[0], e: sp[1], repl: q, a, comment: content });
       else if (sp && DELETE_WORDS.test(content)) jobs.push({ kind: "delete", s: sp[0], e: sp[1], repl: "", a, comment: content });
       else if (sp && content && !INSTRUCTION.test(content) && content.length <= 40 && content.split(/\s+/).length <= 5 && !/[?¿]/.test(content) && norm(content) !== norm(marked))
         jobs.push({ kind: "replace", s: sp[0], e: sp[1], repl: content, a, comment: content });

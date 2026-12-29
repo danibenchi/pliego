@@ -1,4 +1,5 @@
 // Motor de preflight: abre el PDF con MuPDF y corre todos los controles en el equipo del usuario.
+import { hasXmpTitle } from "./scan";
 import * as mupdf from "mupdf";
 import { COPY, Group } from "./copy";
 import { Profile, Sev, resolve, PAPERS, FORMATS } from "./profiles";
@@ -265,7 +266,7 @@ export function analyze(data: Uint8Array, name: string, profile: Profile, onProg
   // metadatos que exige PDF/X
   let xmp = "";
   try { const md = root?.get("Metadata"); if (md && !md.isNull()) xmp = new TextDecoder().decode(md.readStream().asUint8Array()); } catch { /* */ }
-  const hasTitle = !!infoStr("Title") || /<dc:title>[\s\S]*?<rdf:li[^>]*>\s*[^<\s][\s\S]*?<\/rdf:li>/.test(xmp);
+  const hasTitle = !!infoStr("Title") || hasXmpTitle(xmp);
   const hasDates = (!!infoStr("CreationDate") || /xmp:CreateDate/.test(xmp)) && (!!infoStr("ModDate") || /xmp:ModifyDate/.test(xmp));
   const xmpPdfx = /GTS_PDFXVersion/.test(xmp);
   const xFlags = { transfer: false, postscript: false, external: false, halftone: false };

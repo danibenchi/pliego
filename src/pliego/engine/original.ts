@@ -1,5 +1,6 @@
 // Cotejo contra el original aprobado (Word): detecta texto perdido en el armado, texto agregado,
 // cambios y notas que faltan. El .docx se lee en el navegador (es un zip con XML).
+import { dropBlocks, upToLast } from "./scan";
 import { unzipSync, strFromU8 } from "fflate";
 import type { PageText, R, Line } from "./text";
 import { diffPairs } from "./compare";
@@ -12,24 +13,23 @@ const ent = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace
 
 // Texto de los párrafos de un XML de Word, con los cambios propuestos aceptados.
 function paras(xml: string): { text: string; notes: string[] }[] {
-  xml = xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, "").replace(/<w:del\b[\s\S]*?<\/w:del>/g, "").replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, "");
+  xml = dropBlocks(dropBlocks(dropBlocks(xml, /<mc:Fallback>/, "</mc:Fallback>"), /<w:del\b/, "</w:del>"), /<w:instrText/, "</w:instrText>");
+  xml = upToLast(xml, "</w:p>");
   const out: { text: string; notes: string[] }[] = [];
   const pRe = /<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g;
   let m: RegExpExecArray | null;
   while ((m = pRe.exec(xml))) {
-    const inner = m[1] ?? "";
+    const inner = upToLast(m[1] ?? "", "</w:r>");
     let text = ""; const notes: string[] = [];
-    const tRe = /<w:r\b[^>]*>([\s\S]*?)<\/w:r>|<w:footnoteReference\b[^>]*w:id="(-?\d+)"[^>]*\/>/g;
+    const tRe = /<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g;
     let r: RegExpExecArray | null;
     while ((r = tRe.exec(inner))) {
       const run = r[1] ?? "";
       if (/<w:vanish\/>/.test(run.split("</w:rPr>")[0] ?? "") && /<w:rPr>/.test(run)) continue;
-      const fn = run.match(/<w:footnoteReference\b[^>]*w:id="(-?\d+)"/); if (fn) notes.push(fn[1]);
-      run.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br\b[^>]*\/>|<w:noBreakHyphen\/>|<w:softHyphen\/>|<w:sym\b[^>]*w:char="([0-9A-F]+)"[^>]*\/>/gi, (all, t, sym) => {
+      const fn = run.match(/<w:footnoteReference\b[^<>]*w:id="(-?\d+)"/); if (fn) notes.push(fn[1]);
+      run.replace(/<w:t(?:\s[^<>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\b[^<>]*\/>|<w:noBreakHyphen\/>/gi, (all, t) => {
         if (t !== undefined) text += ent(t);
         else if (/noBreakHyphen/.test(all)) text += "-";
-        else if (/softHyphen/.test(all)) text += "";
-        else if (sym) text += "";
         else text += " ";
         return "";
       });
@@ -44,12 +44,13 @@ export function parseDocx(bytes: Uint8Array): OrigDoc {
   const doc = z["word/document.xml"]; if (!doc) throw new Error("No es un archivo de Word (.docx)");
   const xml = strFromU8(doc);
   const tracked = /<w:(ins|del)\b/.test(xml);
-  const ps = paras(xml.replace(/<w:txbxContent>[\s\S]*?<\/w:txbxContent>/g, m => m)).map(p => p.text).filter(t => t.trim());
+  const ps = paras(xml).map(p => p.text).filter(t => t.trim());
   const notes: { id: string; text: string }[] = [];
   for (const f of ["word/footnotes.xml", "word/endnotes.xml"]) {
     const x = z[f]; if (!x) continue;
-    const s = strFromU8(x);
-    const re = /<w:(footnote|endnote)\b([^>]*)>([\s\S]*?)<\/w:\1>/g; let m: RegExpExecArray | null;
+    const kind = f.includes("footnotes") ? "footnote" : "endnote";
+    const s = upToLast(strFromU8(x), `</w:${kind}>`);
+    const re = new RegExp(`<w:(${kind})\\b([^>]*)>([\\s\\S]*?)</w:${kind}>`, "g"); let m: RegExpExecArray | null;
     while ((m = re.exec(s))) {
       if (/w:type="(separator|continuationSeparator|continuationNotice)"/.test(m[2])) continue;
       const id = (m[2].match(/w:id="(-?\d+)"/) ?? [])[1] ?? "";

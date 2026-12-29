@@ -1,5 +1,6 @@
 // Ortotipografía, composición y aparato: reglas sobre el texto ya compuesto de cada página.
 // Todo es heurístico y se informa como «revisar» o «para saber»: el editor decide.
+import { nestedQuotes, noteCall } from "./scan";
 import type { PageText, Line, R } from "./text";
 import { romanValue } from "./text";
 import type { Sev } from "./profiles";
@@ -143,7 +144,7 @@ export function typoChecks(pages: PageText[], o: TypoOpts, add: Add): string[] {
     const list: { page: number; r: R; item: string }[] = [];
     for (const pa of paras) { const i = pa.text.indexOf(other); if (i >= 0 && list.length < 40) list.push({ page: pa.page, r: rectAt(pa, i), item: `Pág. ${pa.page + 1}: «${snip(pa.text, i)}»` }); }
     // las inglesas dentro de angulares son la norma (comillas de segundo nivel): solo avisar si no están anidadas
-    const nested = paras.filter(pa => /«[^»]*“[^”]*”[^»]*»/.test(pa.text)).length;
+    const nested = paras.filter(pa => nestedQuotes(pa.text)).length;
     if (list.length && (latin < english || nested < list.length / 2)) {
       add("quotesMixed", "warn", `El libro usa sobre todo comillas ${main}, pero en ${pl(list.length, "párrafo")} aparecen las otras como primer nivel.`);
       for (const h of list) add("quotesMixed", "warn", "", h.page, h.r, "Comillas de otro tipo", h.item);
@@ -260,7 +261,7 @@ export function typoChecks(pages: PageText[], o: TypoOpts, add: Add): string[] {
       const lh = l.r[3] - l.r[1];
       for (const w of l.words) {
         if (/^(?:vol|pp?|núm|n\.º|cap|art|fig|t|ed|nro|no)\.?\d/i.test(w.t)) continue; // «vol.46», «p.12»
-        const m = w.t.match(/^(?:.*\p{L}{2,}|.*[)\]»”’"])[.,;:!?»”’")\]—–]{0,3}(\d{1,3})[.,;:—–)]{0,2}$/u)
+        const m = noteCall(w.t)
           // llamada en voladita separada de la palabra por un espacio («siglo xix 52.»): número suelto más bajo que la línea
           ?? (lh > 0 && w.r[3] - w.r[1] < lh * 0.8 && /^\d{1,3}[.,;:]?$/.test(w.t) ? w.t.match(/^(\d{1,3})/) : null);
         if (m) (callsByPage.get(p.index) ?? callsByPage.set(p.index, []).get(p.index)!).push({ n: +m[1], r: w.r });

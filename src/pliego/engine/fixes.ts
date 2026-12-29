@@ -13,7 +13,7 @@ export function detectApp(creator: string, producer: string): AppId | null {
   if (/Affinity/i.test(s)) return "affinity";
   if (/Quark/i.test(s)) return "quark";
   if (/Scribus/i.test(s)) return "scribus";
-  if (/Microsoft.*Word|Word for|Microsoft® Word/i.test(s)) return "word";
+  if (/Word for/i.test(s) || /Word/i.test(s.slice(s.search(/Microsoft|$/i)))) return "word";
   if (/LibreOffice|OpenOffice|Writer/i.test(s)) return "writer";
   if (/Canva/i.test(s)) return "canva";
   if (/TeX|LuaLaTeX|XeLaTeX|pdflatex/i.test(s)) return "latex";
