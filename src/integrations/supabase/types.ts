@@ -25,6 +25,7 @@ export type Database = {
           message: string
           v: string
         }
+        ComputedFields: never
         Insert: {
           check_id?: string | null
           contact?: string | null
@@ -75,6 +76,7 @@ export type Database = {
           verdict: string | null
           warns: number | null
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           app?: string | null
