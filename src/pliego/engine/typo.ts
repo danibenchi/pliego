@@ -30,7 +30,7 @@ export function typoChecks(pages: PageText[], o: TypoOpts, add: Add): string[] {
       // (un título de dos líneas que empieza arriba de todo)
       if (ls.every(l => band(p, l))) continue;
       let text = "";
-      for (const l of ls) text = text && /\p{L}-$/u.test(text) && /^\p{Ll}/u.test(l.text) ? text.slice(0, -1) + l.text : text ? text + " " + l.text : l.text;
+      for (const l of ls) text = text && /\p{L}-$/u.test(text.slice(-3)) && /^\p{Ll}/u.test(l.text) ? text.slice(0, -1) + l.text : text ? text + " " + l.text : l.text;
       paras.push({ page: p.index, text, lines: ls });
     }
   }

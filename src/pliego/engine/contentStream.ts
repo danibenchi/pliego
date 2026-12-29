@@ -28,7 +28,7 @@ const TEXT_OPS = new Set(["Tj", "TJ", "'", '"']);
 const mul = (a: M, b: M): M => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
 const tp = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
-function* tokens(s: string): Generator<string> {
+export function* tokens(s: string): Generator<string> {
   const n = s.length;
   let i = 0;
   const ws = (c: string) => c === " " || c === "\n" || c === "\r" || c === "\t" || c === "\f" || c === "\0";
@@ -52,7 +52,7 @@ function* tokens(s: string): Generator<string> {
     while (j < n && !ws(s[j]) && !delim(s[j])) j++;
     const t = s.slice(i, j);
     i = j;
-    if (t === "BI") { const k = s.indexOf("EI", s.indexOf("ID", i)); i = k < 0 ? n : k + 2; continue; }
+    if (t === "BI") { const d = s.indexOf("ID", i), k = d < 0 ? -1 : s.indexOf("EI", d); i = k < 0 ? n : k + 2; continue; }
     yield t;
   }
 }

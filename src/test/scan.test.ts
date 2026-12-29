@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from "fflate";
 import { expect, test } from "vitest";
+import { tokens } from "../pliego/engine/contentStream";
 import { detectApp } from "../pliego/engine/fixes";
 import { parseDocx } from "../pliego/engine/original";
 import * as scan from "../pliego/engine/scan";
@@ -53,4 +54,16 @@ test("las búsquedas siguen reconociendo los casos normales", () => {
   expect(scan.tocEntry("Capítulo uno ..... 23")).toEqual({ title: "Capítulo uno", folio: 23 });
   expect(scan.quotedReplacement("«casa» por «caza»")).toBe("caza");
   expect(scan.nestedQuotes("«dijo “hola” ayer»")).toBe(true);
+});
+
+test("una imagen en línea sin datos no deja la lectura de la página dando vueltas", () => {
+  const read = tokens("EI q Q BI /W 1 ");
+  const seen: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const next = read.next();
+    if (next.done) break;
+    seen.push(next.value);
+  }
+  expect(seen).toEqual(["EI", "q", "Q"]);
+  expect([...tokens("q BI /W 1 ID x EI Q")]).toEqual(["q", "Q"]);
 });
